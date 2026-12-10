@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.ruff_cache/
+
+# run outputs
+exp/
+wandb/
+wandb_id/
+slurm_logs/
+MUJOCO_LOG.TXT

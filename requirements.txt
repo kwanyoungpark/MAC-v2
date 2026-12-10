@@ -1,0 +1,40 @@
+# torch is only used for data loading / simulators, so the CPU build is enough.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# Core
+numpy==1.26.4
+scipy==1.17.1
+jax[cuda12]==0.5.3
+flax==0.10.6
+optax==0.2.8
+ml_collections==1.1.0
+absl-py==2.4.0
+tqdm
+wandb==0.26.1
+matplotlib
+moviepy==2.2.1
+pillow==11.3.0
+opencv-python==4.11.0.86
+gymnasium==1.3.0
+mujoco==3.8.0
+
+# OGBench
+ogbench==1.2.1
+dm_control==1.0.40
+
+# MMBench2 (DMControl, OGBench, MuJoCo and PyGame domains; see README.md for the others)
+torch==2.12.1
+torchvision==0.27.1
+tensordict==0.13.0
+pygame==2.6.1
+
+# robomimic / LIBERO (the LIBERO package itself is installed from source, see README.md)
+robosuite==1.4.1
+robomimic==0.3.0
+h5py
+bddl==3.6.0
+easydict
+future
+gym==0.23.1
+cloudpickle
+pyyaml
