@@ -1,6 +1,16 @@
 # MAC-v2
 
-This repository contains the implementation of **MAC-v2**, an offline model-based RL algorithm with action chunking that learns directly from pixels. It is the successor of MAC ([Scalable Offline Model-Based RL with Action Chunking](https://github.com/kwanyoungpark/MAC)).
+This repository contains the official implementation of [MAC-v2: Long-horizon model-based value expansion from pixels](https://arxiv.org/abs/2611.07245), an offline model-based RL algorithm with action chunking that learns directly from pixels. It is the successor of MAC ([Scalable Offline Model-Based RL with Action Chunking](https://github.com/kwanyoungpark/MAC)).
+
+If you use this code for your research, please consider citing our paper:
+```
+@article{park2026mac,
+  title={MAC-v2: Long-horizon model-based value expansion from pixels},
+  author={Park, Kwanyoung and Levine, Sergey},
+  journal={arXiv preprint arXiv:2611.07245},
+  year={2026}
+}
+```
 
 ## Overview
 
@@ -10,7 +20,7 @@ MAC-v2 trains an actor-critic inside a learned latent space, over chunks of acti
 - **Policy**: a flow-matching behavioral cloning policy over action chunks. Actions are selected by rejection sampling: draw several chunks from the policy and take the one with the highest Q-value.
 - **Value learning**: λ-returns on imagined rollouts, labeled by learned reward and success heads.
 
-The same hyperparameters (`get_config()` in `agents/macv2.py`) are used for all tasks; only the image encoder and the dataset class change for LIBERO.
+The same hyperparameters (`get_config()` in `agents/macv2.py`) are used for all tasks. Only the image encoder (OGBench and LIBERO) and the dataset class (LIBERO) are set per benchmark, as in the example scripts below.
 
 ```
 main.py                 # Training and evaluation
@@ -98,7 +108,8 @@ The `.npz` file holds all episodes of the suite concatenated along the first axi
 ```bash
 # OGBench
 python main.py --env_suite=ogbench --env_name=visual-cube-double-play-singletask-task2-v0 \
-    --dataset_dir=<YOUR_DATA_DIRECTORY>/visual-cube-double-play-v0 --offline_steps=1000000
+    --dataset_dir=<YOUR_DATA_DIRECTORY>/visual-cube-double-play-v0 --offline_steps=1000000 \
+    --agent.encoder_type=impala_small
 
 # MMBench2
 python main.py --env_suite=mmbench2 --env_name=pygame-foraging \
