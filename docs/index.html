@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="description"
+        content="LEQ (Lower Expectile Q-learning) enables learning long-horizon tasks offline">
+  <meta name="keywords" content="LEQ, Offline RL, Model-based, Expectile regression">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title> MAC-v2: Long-horizon Model-based Value Expansion from Pixels </title>
+
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro"
+        rel="stylesheet">
+
+  <link rel="stylesheet" href="./static/css/bulma.min.css">
+  <link rel="stylesheet" href="./static/css/bulma-carousel.min.css">
+  <link rel="stylesheet" href="./static/css/bulma-slider.min.css">
+  <link rel="stylesheet" href="./static/css/fontawesome.all.min.css">
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <link rel="stylesheet" href="./static/css/index.css">
+  <link rel="icon" href="./static/images/favicon.svg">
+
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+  <script defer src="./static/js/fontawesome.all.min.js"></script>
+  <script src="./static/js/bulma-carousel.min.js"></script>
+  <script src="./static/js/bulma-slider.min.js"></script>
+  <script src="./static/js/index.js"></script>
+</head>
+<body>
+
+<section class="hero is-light">
+  <div class="hero-body">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+          <h1 class="title is-1 publication-title"> MAC-v2: Long-horizon Model-based <br> Value Expansion from Pixels </h1>
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">
+              <a href="https://kwanyoungpark.github.io">Kwanyoung Park</a>,</span>
+            <span class="author-block">
+              <a href="https://people.eecs.berkeley.edu/~svlevine/">Sergey Levine</a></span>
+          </div>
+
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">UC Berkeley</span>
+          </div>
+
+        <table style="border-collapse:separate;border-spacing:0.5cm;">
+        <tr>
+          <td width="0%">
+          </td>
+          <td width="25%">
+            <video class="teaser" autoplay muted loop playsinline width="100%">
+              <source src="./static/videos/MAC-v2-1.mp4" type="video/mp4">
+            </video>
+          </td>
+          <td width="25%">
+            <video class="teaser" autoplay muted loop playsinline width="100%">
+              <source src="./static/videos/MAC-v2-2.mp4" type="video/mp4">
+            </video>
+          </td>
+          <td width="25%">
+            <video class="teaser" autoplay muted loop playsinline width="100%">
+              <source src="./static/videos/MAC-v2-3.mp4" type="video/mp4">
+            </video>
+          </td>
+          <td width="25%">
+            <video class="teaser" autoplay muted loop playsinline width="100%">
+              <source src="./static/videos/MAC-v2-4.mp4" type="video/mp4">
+            </video>
+          </td>
+          <td width="0%">
+          </td>
+        </tr>
+        </table>
+
+        <script>
+           document.querySelectorAll("video.teaser").forEach(video => {
+              video.playbackRate = 2.0;
+           });
+        </script>
+          <div class="column has-text-centered">
+            <div class="publication-links">
+              <!-- arXiv Link. -->
+              <span class="link-block">
+                <a href="https://arxiv.org/abs/2611.07245"
+                   class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon">
+                      <i class="ai ai-arxiv"></i>
+                  </span>
+                  <span>arXiv</span>
+                </a>
+              </span>
+              <!-- Code Link. -->
+              <span class="link-block">
+                <a href="https://github.com/kwanyoungpark/MAC-v2"
+                   class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon">
+                      <i class="fab fa-github"></i>
+                  </span>
+                  <span>Code</span>
+                  </a>
+              </span>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 2rem;">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 ">TL;DR</h2>
+    <ul class="a">
+
+      <li> <strong>MAC-v2</strong> is a simple yet powerful offline model-based RL method for <strong>visual observations</strong>.
+      <li> By learning a reconstruction-free <strong> latent world model </strong> with <strong>action chunking</strong>, MAC-v2 scales the model-based value expansion from pixel observations up to 100 steps, mitigating the bias accumulation problem of recursive bootstrapping.
+      <li> <strong> MAC-v2 achieves strong performance </strong> across diverse visual benchmarks (e.g., visual OGBench, MMBench2, Robomimic, LIBERO-10) against model-free and model-based offline RL baselines.
+
+    </ul>
+  </div>
+</section>
+
+<section class="hero is-light">
+  <div class="container is-max-desktop", style="margin-top:-0.5cm;margin-bottom:-0.5cm">
+    <br>
+    <br>
+    <h2 class="title is-3 ">Challenges</h2>
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 20px;">  
+      <!-- Left: text -->
+      <div style="flex: 1;">
+        <ul class="a">
+          <li>Long-horizon tasks require <strong>long-horizon model rollouts</strong>, as the bias introduced by bootstrapping in value updates accumulates over time.</li>
+          <li>Since pixel observations contain substantial control-irrelevant information, training a world model directly on pixels becomes unnecessarily challenging, motivating to learn a <strong>latent world model</strong>.
+          <li>However, learning a world model is <strong>substantially harder with pixels</strong>, as the agent must learn both the representation and its dynamics from the fixed offline data. </li>
+        </ul>
+      </div>
+
+      <!-- Right: video -->
+      <div style="flex-shrink: 0;">
+        <video width="480" height="180" controls>
+          <source src="./static/videos/MAC-v2-pixel.mp4" type="video/mp4">
+        </video>
+        <p style="text-align: center"> <strong> Pixel prediction is unnecessarily hard. </strong> Real / Imagination. </p>
+      </div>
+    </div>
+    <br>
+    <br>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 2rem;">
+  <div class="container is-max-desktop">
+    <h3 class="title is-3">MAC-v2</h3>
+    <ul class="a">
+      <li> We propose MAC-v2, offline model-based RL algorithm that supports long-horizon model-based value expansion from pixels. 
+      <li> MAC-v2 jointly trains a policy and a latent world model with world modeling and behavior cloning objectives.
+      <li> Policy and reward objective (omitted in the figure) prevents the latent from collapsing, and surprisingly, the world model can be learned <strong>without additional representation learning objectives</strong>.
+    </ul>
+    <td id="Antmaze_results">
+        <img src="./static/images/MACv2.png" width="80%" style="display: block; margin: 0 auto;">
+    </td>
+  </div>
+</section>
+
+
+<section class="hero is-light" id="Experiment">
+  <br>
+  <br>
+  <div class="container is-max-desktop", style="margin-top:-0.5cm">
+   <h3 class="title is-3">Experiments</h3>
+  </div>
+  <br>
+  <div class="container is-max-desktop", style="margin-bottom:-0.5cm">
+    <h2 class="title is-4" style="margin-bottom:0.5cm;">Offline visual RL benchmarks</h2>
+      <td id="Antmaze_results">
+        <img src="./static/images/MACv2-offline.png" width="100%" style="margin-left:0cm;margin-right:0cm">
+      </td>
+      <ul class="a" style="margin-top: 5px">
+        <li> <strong>MAC-v2 significantly outperforms</strong> the other RL approaches in OGBench tasks.
+        <li> MAC-v2 also outperforms other baselines on MMBench2 (especially in ogbench and pygame category)
+      </ul>
+    <br>
+    <h2 class="title is-4" style="margin-bottom:0.5cm;">Robotic manipulation benchmarks</h2>
+      <td id="Antmaze_results">
+        <img src="./static/images/MACv2-robotics.png" width="100%" style="margin-left:0cm;margin-right:0cm">
+      </td>
+      <ul class="a" style="margin-top: 5px">
+        <li> <strong> MAC-v2 outperforms or matches all other baselines </strong> in robomimic task, and matches the performance of behavior cloning in LIBERO-10.
+        <li> These datasets are composed of successful or near-expert demonstrations, having behavioral cloning as a strong baseline.
+        <li> These results suggest that MAC-v2 can also be effective in these narrow datasets, outperforming behavioral cloning policies and prior offline RL methods.
+      </ul>
+  </div>
+    <br>
+    <br>
+</section>
+
+
+<section class="section" style="padding-top: 2rem;">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3">BibTeX</h2>
+  </div>
+  <br>
+  <div class="container is-max-desktop">
+    <div class="bibtex box">
+      <pre><code>@article{park2026mac,
+    title={MAC-v2: Long-horizon model-based value expansion from pixels},
+    author={Park, Kwanyoung and Levine, Sergey},
+    journal={arXiv preprint arXiv:2611.07245},
+    year={2026}
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+
+
+
+<footer class="footer">
+  <div class="container">
+    <div class="columns is-centered">
+      <div class="column is-8">
+        <div class="content">
+          <p>
+            This website is licensed under a <a rel="license"
+                                                href="http://creativecommons.org/licenses/by-sa/4.0/">Creative
+            Commons Attribution-ShareAlike 4.0 International License</a>.
+          </p>
+          <p>
+            The website template is from <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
