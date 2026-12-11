@@ -244,14 +244,21 @@ class MACv2Agent(flax.struct.PyTreeNode):
         if return_candidates:
             n_actions, q = self._candidates(latents, seed, mode=mode)
             winner_idx = jnp.argmax(q)
-            actions = n_actions[winner_idx]
+            actions = self._executed(n_actions[winner_idx], mode)
             if single:
                 actions = actions[0]
             return (actions, {'candidates': n_actions, 'winner_idx': winner_idx})
-        actions = self._sample_actions(latents, seed, mode=mode)
+        actions = self._executed(self._sample_actions(latents, seed, mode=mode), mode)
         if single:
             actions = actions[0]
         return (actions, {})
+
+    def _executed(self, actions, mode):
+        """At test time, only the first action_chunking_test steps of the chunk are executed."""
+        if mode != 'test':
+            return actions
+        env_action_dim = actions.shape[-1] // self.config['action_chunking']
+        return actions[..., :env_action_dim * self.config['action_chunking_test']]
 
     @partial(jax.jit, static_argnames=['mode'])
     def _candidates(self, latents, seed, mode='test'):
@@ -320,5 +327,5 @@ class MACv2Agent(flax.struct.PyTreeNode):
         return cls(rng, network=network, config=flax.core.FrozenDict(**config))
 
 def get_config():
-    config = ml_collections.ConfigDict(dict(agent_name='macv2', lr=0.0003, weight_decay=0.0001, grad_clip=1.0, batch_size=256, encoder_type='conv', encoder_depths=(32, 48, 64, 64), encoder_kernel_size=5, mlp_encoder_dims=(512, 512), mlp_latent_dim=512, dynamics_hidden_dims=(512, 512, 512, 512), actor_hidden_dims=(512, 512, 512, 512), value_hidden_dims=(512, 512, 512, 512), discount=0.999, tau=0.02, action_dim=ml_collections.config_dict.placeholder(int), rollout_batch_size=256, rollout_steps=10, lam=1.0, flow_steps=5, num_samples_train=8, num_samples_test=32, action_chunking=10, image_aug_pad=4, twohot_num_bins=255, twohot_low=-5.0, twohot_high=5.0, dataset_class='ACDataset'))
+    config = ml_collections.ConfigDict(dict(agent_name='macv2', lr=0.0003, weight_decay=0.0001, grad_clip=1.0, batch_size=256, encoder_type='conv', encoder_depths=(32, 48, 64, 64), encoder_kernel_size=5, mlp_encoder_dims=(512, 512), mlp_latent_dim=512, dynamics_hidden_dims=(512, 512, 512, 512), actor_hidden_dims=(512, 512, 512, 512), value_hidden_dims=(512, 512, 512, 512), discount=0.999, tau=0.02, action_dim=ml_collections.config_dict.placeholder(int), rollout_batch_size=256, rollout_steps=10, lam=1.0, flow_steps=5, num_samples_train=8, num_samples_test=32, action_chunking=10, action_chunking_test=10, image_aug_pad=4, twohot_num_bins=255, twohot_low=-5.0, twohot_high=5.0, dataset_class='ACDataset'))
     return config

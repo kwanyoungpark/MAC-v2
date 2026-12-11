@@ -20,7 +20,7 @@ MAC-v2 trains an actor-critic inside a learned latent space, over chunks of acti
 - **Policy**: a flow-matching behavioral cloning policy over action chunks. Actions are selected by rejection sampling: draw several chunks from the policy and take the one with the highest Q-value.
 - **Value learning**: λ-returns on imagined rollouts, labeled by learned reward and success heads.
 
-The same hyperparameters (`get_config()` in `agents/macv2.py`) are used for all tasks. Only the image encoder (OGBench and LIBERO) and the dataset class (LIBERO) are set per benchmark, as in the example scripts below.
+The same hyperparameters (`get_config()` in `agents/macv2.py`) are used for all tasks, except for the per-benchmark settings given in the example scripts below: the image encoder on OGBench, and the encoder, image augmentation, action chunk and batch size on LIBERO.
 
 ```
 main.py                 # Training and evaluation
@@ -28,6 +28,7 @@ agents/macv2.py         # MAC-v2 agent and hyperparameters
 utils/macv2_wm.py       # Image encoders and latent dynamics model
 utils/networks.py       # Policy, value, critic, reward and success networks
 utils/datasets.py       # Action-chunk datasets
+scripts/                # LIBERO dataset conversion
 envs/                   # OGBench, LIBERO, MMBench2 and robomimic environments and data loaders
 ```
 
@@ -82,26 +83,13 @@ import runpy; runpy.run_module('robomimic.scripts.dataset_states_to_obs', run_na
 
 For `transport`, use `--camera_names shouldercamera0 shouldercamera1`.
 
-**LIBERO.** We use the no-op-filtered demonstrations released by OpenVLA ([modified_libero_rlds](https://huggingface.co/datasets/openvla/modified_libero_rlds)), converted into one `.npz` file per suite:
+**LIBERO.** We use the no-op-filtered demonstrations released by OpenVLA. Download them and convert them into a single `.npz` file (the conversion additionally needs TensorFlow):
 
+```bash
+pip install huggingface_hub tensorflow-cpu==2.19.0
+hf download openvla/modified_libero_rlds --repo-type dataset --include "libero_10_no_noops/*" --local-dir <YOUR_DATA_DIRECTORY>/modified_libero_rlds
+python scripts/convert_libero.py --suite libero_10_no_noops --rlds_dir <YOUR_DATA_DIRECTORY>/modified_libero_rlds --out_dir <YOUR_DATA_DIRECTORY>/LIBERO
 ```
-<YOUR_DATA_DIRECTORY>/LIBERO/
-  processed/libero_10_no_noops_128.npz
-  lang_embeddings/libero_10_no_noops_d2e.npy
-```
-
-The `.npz` file holds all episodes of the suite concatenated along the first axis:
-
-| Key | Shape | Description |
-|---|---|---|
-| `image`, `wrist_image` | (N, 128, 128, 3), uint8 | Agent-view and wrist cameras, resized from 256x256 |
-| `state` | (N, 8) | `observation/state` |
-| `joint_state` | (N, 7) | `observation/joint_state` |
-| `actions` | (N, 7) | Actions |
-| `terminals` | (N,) | 1 at the last step of each episode |
-| `task_ids` | (N,) | Task index (0-9) in dataset order |
-
-`*_d2e.npy` is an integer array of length 10 that maps each dataset task index to its environment task index (the position of the task's `.bddl` file in alphabetical order).
 
 ## Example training scripts
 
@@ -119,10 +107,12 @@ python main.py --env_suite=mmbench2 --env_name=pygame-foraging \
 python main.py --env_suite=robomimic --env_name=square \
     --robomimic_dir=<YOUR_DATA_DIRECTORY>/robomimic --offline_steps=500000
 
-# LIBERO-10 (one policy per task; --libero_task_id selects the task, 0-9)
+# LIBERO-10 (one policy per task; --libero_task_id selects the task, 0-9).
+# The policy predicts 16 actions and executes the first 8.
 python main.py --env_suite=libero --env_name=libero_10_no_noops --libero_task_id=0 \
     --dataset_dir=<YOUR_DATA_DIRECTORY>/LIBERO/processed/libero_10_no_noops_128.npz --offline_steps=300000 \
-    --agent.encoder_type=libero_resnet18 --agent.dataset_class=LIBERODataset
+    --agent.encoder_type=libero_resnet18 --agent.dataset_class=LIBERODataset \
+    --agent.action_chunking=16 --agent.action_chunking_test=8 --agent.image_aug_pad=12 --agent.batch_size=64
 ```
 
 Hyperparameters can be overridden with `--agent.<name>=<value>`. Logs (`train.csv`, `eval.csv`) and the latest checkpoint are saved under `exp/`, and metrics are also logged to [Weights & Biases](https://wandb.ai) (set `WANDB_MODE=offline` to run without an account).
